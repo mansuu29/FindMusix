@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FindMusix - Rekomendasi Lagu</title>
+    <style>
+        /* === VARIABEL TEMA === */
+        :root {
+            --primary: #E50914; --primary-hover: #B20710;
+            --bg-color: #F4F5F7; --card-bg: #FFFFFF;
+            --text-main: #1A1A1A; --text-muted: #6B7280;
+            --border-color: #E5E7EB;
+            --shadow-md: 0 4px 6px rgba(0,0,0,0.05);
+            --shadow-hover: 0 10px 25px rgba(229, 9, 20, 0.1);
+            --modal-overlay: rgba(0, 0, 0, 0.6);
+            --input-bg: #FFFFFF; --scroll-bg: #F9FAFB;
+            --apple-btn: #FAFAFA; --apple-text: #000000;
+            --ai-gradient: linear-gradient(135deg, #667EEA 0%, #764BA2 100%);
+        }
+        [data-theme="dark"] {
+            --bg-color: #121212; --card-bg: #1E1E1E;
+            --text-main: #F9FAFB; --text-muted: #9CA3AF;
+            --border-color: #2D3748;
+            --shadow-md: 0 4px 6px rgba(0,0,0,0.3);
+            --shadow-hover: 0 10px 25px rgba(229, 9, 20, 0.2);
+            --modal-overlay: rgba(0, 0, 0, 0.8);
+            --input-bg: #2D3748; --scroll-bg: #252B36;
+            --apple-btn: #000000; --apple-text: #FFFFFF;
+            --ai-gradient: linear-gradient(135deg, #8E2DE2 0%, #4A00E0 100%);
+        }
+
+        /* === GAYA DASAR === */
+        body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background-color: var(--bg-color); color: var(--text-main); margin: 0; display: flex; flex-direction: column; min-height: 100vh; }
+        * { box-sizing: border-box; }
+        
+        /* === HEADER & NAVIGASI === */
+        header { background-color: var(--card-bg); padding: 15px 0; border-bottom: 1px solid var(--border-color); position: sticky; top: 0; z-index: 100; }
+        .nav-container { max-width: 1100px; margin: 0 auto; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; }
+        header h1 { margin: 0; color: var(--primary); font-size: 1.8rem; font-weight: 800; cursor: pointer; }
+        
+        .nav-links { display: flex; gap: 12px; }
+        .nav-tab { background: transparent; border: none; color: var(--text-muted); cursor: pointer; width: 45px; height: 45px; border-radius: 12px; display: flex; justify-content: center; align-items: center; transition: 0.2s; }
+        .nav-tab svg { width: 22px; height: 22px; stroke-width: 2.2; }
+        .nav-tab:hover { background: rgba(229, 9, 20, 0.05); color: var(--primary); transform: translateY(-2px); }
+        .nav-tab.active { background: rgba(229, 9, 20, 0.1); color: var(--primary); }
+        .nav-tab.ai-tab { color: #764BA2; }
+        .nav-tab.ai-tab.active { background: var(--ai-gradient); color: white; }
+
+        .header-actions { display: flex; gap: 10px; }
+        .icon-btn { background: none; border: 1px solid var(--border-color); color: var(--text-main); padding: 8px 12px; border-radius: 20px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+        
+        @media (max-width: 768px) {
+            .nav-links { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--card-bg); padding: 10px 15px; border-radius: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); border: 1px solid var(--border-color); z-index: 1000; }
+            .app-footer { margin-bottom: 80px; }
+            header h1 { font-size: 1.4rem; }
+        }
+
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        .spinning svg { animation: spin 0.5s linear; }
+
+        /* === KONTEN UTAMA === */
+        .container { max-width: 1100px; margin: 30px auto; padding: 0 20px; flex-grow: 1; width: 100%; }
+        .search-wrapper { background-color: var(--card-bg); padding: 25px; border-radius: 16px; box-shadow: var(--shadow-md); margin-bottom: 30px; border: 1px solid var(--border-color); }
+        .search-box { display: flex; gap: 15px; flex-wrap: wrap; }
+        .search-box input, .search-box select, .search-box textarea { flex: 1; min-width: 200px; padding: 15px; background-color: var(--input-bg); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 10px; font-size: 1rem; font-family: inherit;}
+        .search-box button { padding: 15px 30px; background-color: var(--primary); color: white; border: none; border-radius: 10px; font-weight: 600; cursor: pointer; transition: 0.2s; white-space: nowrap;}
+        .btn-ai { background: var(--ai-gradient) !important; }
+
+        .results-header { font-size: 1.4rem; font-weight: 700; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+        
+        /* === GRID KARTU LAGU === */
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px; }
+        .card { background-color: var(--card-bg); border-radius: 12px; padding: 15px; border: 1px solid var(--border-color); cursor: pointer; position: relative; text-align: center; transition: 0.3s; }
+        .card:hover { transform: translateY(-5px); border-color: var(--primary); box-shadow: var(--shadow-hover);}
+        .song-cover { width: 100%; aspect-ratio: 1/1; border-radius: 8px; margin-bottom: 12px; object-fit: cover; background: var(--border-color); }
+        .song-title { font-size: 1rem; font-weight: 700; margin: 0 0 5px 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+        .song-artist { color: var(--text-muted); font-size: 0.9rem; margin: 0 0 10px 0; }
+        .match-badge { background-color: rgba(229, 9, 20, 0.1); color: var(--primary); padding: 5px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; }
+        .ai-badge { background: rgba(118, 75, 162, 0.1); color: #764BA2; }
+        .btn-delete { position: absolute; top: -10px; right: -10px; background: var(--primary); color: white; border: none; border-radius: 50%; width: 28px; height: 28px; cursor: pointer; display: none; align-items: center; justify-content: center; }
+        .card:hover .btn-delete { display: flex; }
+
+        @media (max-width: 600px) {
+            .grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+            .card { padding: 10px; }
+            .song-title { font-size: 0.85rem; }
+            .song-artist { font-size: 0.75rem; }
+            .match-badge { font-size: 0.65rem; padding: 4px 8px; }
+        }
+
+        .loading { text-align: center; color: var(--text-muted); display: none; margin: 30px 0; font-weight: 600; }
+
+        /* === PROFIL ARTIS === */
+        .artist-header { display: flex; gap: 20px; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 20px; margin-bottom: 20px; }
+        .artist-img { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 3px solid var(--card-bg); box-shadow: var(--shadow-md); }
+        .artist-bio { color: var(--text-muted); font-size: 0.9rem; line-height: 1.5; max-height: 120px; overflow-y: auto; }
+        @media (max-width: 600px) { .artist-header { flex-direction: column; text-align: center; } }
+
+        /* === MODAL & LIRIK === */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--modal-overlay); display: none; justify-content: center; align-items: center; z-index: 1000; backdrop-filter: blur(4px); }
+        .modal-content { background: var(--card-bg); padding: 25px; border-radius: 16px; width: 90%; max-width: 450px; max-height: 90vh; display: flex; flex-direction: column; border: 1px solid var(--border-color); }
+        .modal-info-header { display: flex; gap: 15px; align-items: center; margin-bottom: 15px; text-align: left; }
+        .modal-cover { width: 80px; height: 80px; object-fit: cover; border-radius: 8px; }
+        .modal-title { font-size: 1.2rem; margin: 0 0 5px 0; font-weight: 800; }
+        .modal-artist { color: var(--primary); font-weight: 600; cursor: pointer; display: inline-block; }
+        .modal-artist:hover { text-decoration: underline; }
+        
+        .modal-scroll { background: var(--scroll-bg); border-radius: 10px; padding: 15px; overflow-y: auto; margin-bottom: 15px; flex-grow: 1; border: 1px solid var(--border-color); text-align: left;}
+        
+        /* GAYA LIRIK LANGSUNG */
+        #modLyrics { white-space: pre-line; font-size: 0.9rem; line-height: 1.6; color: var(--text-main); margin-bottom: 25px; padding-bottom: 15px; border-bottom: 1px dashed var(--border-color); }
+
+        .lyric-btn { display: block; padding: 12px; border-radius: 8px; text-align: center; text-decoration: none; font-weight: 700; font-size: 0.9rem; margin-bottom: 10px; color: #000; transition: 0.2s;}
+        .lyric-genius { background: #FFFF64; }
+        .lyric-musix { background: #FF5E5E; color: white; }
+        .lyric-btn:hover { transform: scale(1.02); }
+
+        .btn-group { display: flex; gap: 10px; }
+        .btn-group button, .btn-group a { flex: 1; padding: 10px; border-radius: 8px; font-weight: 600; border: none; cursor: pointer; text-align: center; text-decoration: none; font-size: 0.9rem; }
+        .btn-spotify { background: #1DB954; color: white; }
+        .btn-yt { background: #FF0000; color: white; }
+        .btn-apple { background: var(--apple-btn); color: var(--apple-text); border: 1px solid var(--border-color); }
+        .btn-action { background: transparent; color: var(--text-main); border: 1px solid var(--border-color); }
+
+        .toast { position: fixed; bottom: 30px; right: 30px; background: var(--text-main); color: var(--bg-color); padding: 12px 20px; border-radius: 10px; transform: translateY(100px); transition: 0.4s; z-index: 2000; font-weight: bold;}
+        .toast.show { transform: translateY(0); }
+        .app-footer { text-align: center; padding: 20px; border-top: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.9rem;}
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="nav-container">
+            <div class="header-left">
+                <h1 onclick="gantiTab('home')">FindMusix</h1>
+                <div class="nav-links">
+                    <button class="nav-tab active" id="tabHome" onclick="gantiTab('home')" title="Cari Lagu Mirip" data-i18n-title="navHome">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                    </button>
+                    <button class="nav-tab" id="tabSearch" onclick="gantiTab('search')" title="Pencarian Langsung" data-i18n-title="navSearch">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    </button>
+                    <button class="nav-tab" id="tabCharts" onclick="gantiTab('charts')" title="Tangga Lagu" data-i18n-title="navChart">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                    </button>
+                    <button class="nav-tab ai-tab" id="tabAi" onclick="gantiTab('ai')" title="AI Rekomendasi" data-i18n-title="navAI">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path></svg>
+                    </button>
+                    <button class="nav-tab" id="tabSaved" onclick="gantiTab('saved')" title="Lagu Tersimpan" data-i18n-title="navSaved">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                    </button>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" onclick="toggleBahasa()">🌐 <span id="langText">ID</span></button>
+                <button class="icon-btn" onclick="toggleTema()"><span id="themeIcon">🌙</span></button>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        
+        <div id="homeView">
+            <div class="search-wrapper">
+                <div class="search-box">
+                    <input type="text" id="simTrack" placeholder="Lagu Patokan" data-i18n-ph="phTrack">
+                    <input type="text" id="simArtist" placeholder="Nama Artis" data-i18n-ph="phArtist">
+                    <button onclick="cariLaguMirip()" data-i18n="btnMirip">Cari Mirip</button>
+                </div>
+            </div>
+            <div id="loadHome" class="loading" data-i18n="loading">Menganalisis...</div>
+            <div class="results-header">
+                <span id="titleHome" data-i18n="titleEditor">Pilihan Editor</span>
+                <button class="icon-btn" id="btnRefresh" onclick="muatEditor()" style="border:none; color:var(--primary)">🔄</button>
+            </div>
+            <div id="gridHome" class="grid"></div>
+        </div>
+
+        <div id="searchView" style="display: none;">
+            <div class="search-wrapper">
+                <h3 style="margin-top: 0;" data-i18n="titleDirect">Pencarian Langsung</h3>
+                <div class="search-box">
+                    <input type="text" id="dirInput" placeholder="Ketik lagu atau artis..." style="flex:2" data-i18n-ph="phDirect">
+                    <button onclick="cariLangsung()" data-i18n="btnDirect">Cari</button>
+                </div>
+            </div>
+            <div id="loadSearch" class="loading" data-i18n="loading">Mencari...</div>
+            <h2 id="titleSearch" class="results-header" style="display:none" data-i18n="titleResult">Hasil</h2>
+            <div id="gridSearch" class="grid"></div>
+        </div>
+
+        <div id="chartsView" style="display: none;">
+            <div class="search-wrapper">
+                <h3 style="margin-top:0" data-i18n="titleChart">Tangga Lagu Populer</h3>
+                <div class="search-box">
+                    <select id="chartCountry">
+                        <option value="global">🌎 Global</option>
+                        <option value="indonesia">🇮🇩 Indonesia</option>
+                        <option value="south korea">🇰🇷 Korea Selatan</option>
+                        <option value="japan">🇯🇵 Jepang</option>
+                    </select>
+                    <button onclick="muatChart()" data-i18n="btnChart">Lihat Chart</button>
+                </div>
+            </div>
+            <div id="loadChart" class="loading" data-i18n="loading">Menarik data...</div>
+            <div id="gridChart" class="grid"></div>
+        </div>
+
+        <div id="aiView" style="display: none;">
+            <div class="search-wrapper" style="border-left: 4px solid #764BA2;">
+                <h3 style="margin-top:0" data-i18n="titleAI">AI Rekomendasi</h3>
+                <div class="search-box" style="flex-direction: column;">
+                    <select id="aiGenre">
+                        <option value="">-- Pilih Genre --</option>
+                        <option value="K-Pop">K-Pop</option><option value="Pop">Pop</option><option value="Indonesian Pop">Indo Pop</option>
+                        <option value="Indie">Indie</option><option value="R&B">R&B</option><option value="Acoustic">Acoustic</option>
+                    </select>
+                    <textarea id="aiPrompt" placeholder="Lagi sedih butuh lagu galau..." data-i18n-ph="phAI"></textarea>
+                    <button class="btn-ai" onclick="cariAI()">✨ Tanya AI</button>
+                </div>
+            </div>
+            <div id="loadAI" class="loading" style="color:#764BA2" data-i18n="loadingAI">Memproses...</div>
+            <div id="gridAI" class="grid"></div>
+        </div>
+
+        <div id="savedView" style="display: none;">
+            <h2 class="results-header" data-i18n="titleSaved">Lagu Tersimpan</h2>
+            <div id="gridSaved" class="grid"></div>
+        </div>
+
+        <div id="artistView" style="display: none;">
+            <div class="search-wrapper">
+                <button class="icon-btn" onclick="gantiTab('home')" style="margin-bottom:15px">🔙 <span data-i18n="btnBack">Kembali</span></button>
+                <div class="artist-header">
+                    <img id="artImg" src="" class="artist-img">
+                    <div>
+                        <h1 id="artName" style="margin:0 0 10px 0; color:var(--primary)"></h1>
+                        <div id="artBio" class="artist-bio"></div>
+                    </div>
+                </div>
+            </div>
+            <div id="loadArt" class="loading" data-i18n="loading">Mencari diskografi...</div>
+            <h2 class="results-header" id="artTitleData">Semua Lagu</h2>
+            <div id="gridArt" class="grid"></div>
+        </div>
+    </div>
+
+    <footer class="app-footer">Creator by <strong style="color:var(--primary)">mansuu29_</strong></footer>
+
+    <div id="modalPop" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-info-header">
+                <img id="modImg" src="" class="modal-cover">
+                <div>
+                    <h2 id="modTitle" class="modal-title"></h2>
+                    <div id="modArtist" class="modal-artist" onclick="bukaArtis()"></div>
+                </div>
+            </div>
+            <div class="modal-scroll">
+                <h4 style="margin:0 0 5px 0; color:var(--primary)" data-i18n="modBio">Info Singkat</h4>
+                <p id="modBio" style="font-size:0.85rem; color:var(--text-muted); line-height:1.5; margin-bottom:20px;"></p>
+                
+                <h4 style="margin:0 0 5px 0; color:var(--primary)" data-i18n="modLyricDirect">Teks Lirik</h4>
+                <p id="modLyrics"></p>
+
+                <h4 style="margin:0 0 10px 0; color:var(--primary)" data-i18n="modLyric">Sumber Lirik Eksternal</h4>
+                <a href="#" id="linkGenius" target="_blank" class="lyric-btn lyric-genius">Cek Lirik di Genius</a>
+                <a href="#" id="linkMusix" target="_blank" class="lyric-btn lyric-musix">Cek Lirik di Musixmatch</a>
+            </div>
+            <div class="btn-group" style="margin-bottom:10px">
+                <a href="#" id="linkSp" target="_blank" class="btn-spotify">Spotify</a>
+                <a href="#" id="linkYt" target="_blank" class="btn-yt">YouTube</a>
+                <a href="#" id="linkAp" target="_blank" class="btn-apple">Apple</a>
+            </div>
+            <div class="btn-group">
+                <button class="btn-action" onclick="simpanLagu()" style="color:var(--primary); background:rgba(229,9,20,0.1); border:none;">❤️ <span data-i18n="modSave">Simpan</span></button>
+                <button class="btn-action" onclick="tutupModal()" data-i18n="modClose">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast">✅ <span id="toastMsg" data-i18n="toastDone">Tersimpan!</span></div>
+
+    <script>
+        const API_LASTFM = '085a02ab48647f5da6c0304b34af8130';
+        const IMG_DEF = 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?auto=format&fit=crop&w=400&q=80';
+        let laguAktif = null;
+
+        // MULTI-BAHASA
+        const dic = {
+            id: { navHome:"Beranda", navSearch:"Pencarian", navChart:"Tangga Lagu", navAI:"AI", navSaved:"Tersimpan", phTrack:"Lagu Patokan", phArtist:"Artis", btnMirip:"Cari Mirip", titleEditor:"Pilihan Editor", titleDirect:"Pencarian Langsung", phDirect:"Ketik lagu/artis...", btnDirect:"Cari", titleChart:"Tangga Lagu Populer", btnChart:"Lihat Chart", titleAI:"AI Rekomendasi", phAI:"Lagi sedih butuh lagu...", titleSaved:"Lagu Tersimpan", btnBack:"Kembali", modBio:"Info Singkat", modLyricDirect:"Teks Lirik", modLyric:"Sumber Lirik Eksternal", modSave:"Simpan", modClose:"Tutup", toastDone:"Tersimpan!", loading:"Memuat data...", loadingAI:"AI memproses..." },
+            en: { navHome:"Home", navSearch:"Search", navChart:"Charts", navAI:"AI", navSaved:"Saved", phTrack:"Reference Song", phArtist:"Artist", btnMirip:"Find Similar", titleEditor:"Editor's Choice", titleDirect:"Direct Search", phDirect:"Type song/artist...", btnDirect:"Search", titleChart:"Popular Charts", btnChart:"Load Chart", titleAI:"AI Recommender", phAI:"I need a sad song...", titleSaved:"Saved Songs", btnBack:"Back", modBio:"Brief Info", modLyricDirect:"Lyrics Text", modLyric:"External Lyrics Source", modSave:"Save", modClose:"Close", toastDone:"Saved!", loading:"Loading data...", loadingAI:"AI is processing..." }
+        };
+        let b = localStorage.getItem('fmx-lang') || 'id';
+        function toggleBahasa() { b = b === 'id' ? 'en' : 'id'; localStorage.setItem('fmx-lang', b); setBahasa(); }
+        function setBahasa() {
+            document.getElementById('langText').innerText = b.toUpperCase();
+            document.querySelectorAll('[data-i18n]').forEach(e => e.innerText = dic[b][e.dataset.i18n]);
+            document.querySelectorAll('[data-i18n-ph]').forEach(e => e.placeholder = dic[b][e.dataset.i18nPh]);
+            document.querySelectorAll('[data-i18n-title]').forEach(e => e.title = dic[b][e.dataset.i18nTitle]);
+        }
+
+        // TEMA
+        function toggleTema() {
+            const t = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', t); localStorage.setItem('fmx-theme', t);
+            document.getElementById('themeIcon').innerText = t === 'dark' ? '☀️' : '🌙';
+        }
+        if(localStorage.getItem('fmx-theme') === 'dark') toggleTema();
+
+        // NAVIGASI TAB
+        function gantiTab(id) {
+            ['home','search','charts','ai','saved','artist'].forEach(v => document.getElementById(v+'View').style.display='none');
+            document.querySelectorAll('.nav-tab').forEach(n => n.classList.remove('active'));
+            document.getElementById(id+'View').style.display='block';
+            if(id !== 'artist') document.getElementById('tab'+id.charAt(0).toUpperCase()+id.slice(1)).classList.add('active');
+            if(id === 'saved') renderSaved();
+            if(id === 'charts' && document.getElementById('gridChart').innerHTML==='') muatChart();
+        }
+
+        // BIKIN KARTU HTML
+        function buatKartu(judul, artis, img, badge, paramUrl, onclickAksi) {
+            return `<div class="card" onclick="${onclickAksi}">
+                <img src="${img}" class="song-cover" onerror="this.src='${IMG_DEF}'">
+                <h3 class="song-title">${judul}</h3>
+                <p class="song-artist">${artis}</p>
+                <span class="match-badge">${badge}</span>
+            </div>`;
+        }
+
+        // PANGGIL GAMBAR ITUNES
+        async function fetchGambar(artis, judul) {
+            try {
+                const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(artis+' '+judul)}&entity=song&limit=1`);
+                const data = await res.json();
+                if(data.results[0]) return { img: data.results[0].artworkUrl100.replace('100x100bb','400x400bb'), url: data.results[0].trackViewUrl };
+            } catch(e) {}
+            return { img: IMG_DEF, url: '#' };
+        }
+
+        // 1. CARI MIRIP (HOME)
+        async function cariLaguMirip() {
+            const t = document.getElementById('simTrack').value; const a = document.getElementById('simArtist').value;
+            const grid = document.getElementById('gridHome'); if(!t||!a) return;
+            grid.innerHTML = ''; document.getElementById('loadHome').style.display='block'; document.getElementById('btnRefresh').style.display='none';
+            try {
+                const r = await fetch(`https://ws.audioscrobbler.com/2.0/?method=track.getsimilar&artist=${encodeURIComponent(a)}&track=${encodeURIComponent(t)}&api_key=${API_LASTFM}&format=json&limit=12`);
+                const d = await r.json(); document.getElementById('loadHome').style.display='none';
+                if(!d.similartracks || !d.similartracks.track.length) return grid.innerHTML = "<p style='grid-column:1/-1'>Tidak ada hasil.</p>";
+                document.getElementById('titleHome').innerText = b==='id'?'Lagu Mirip':'Similar Songs';
+                for(let s of d.similartracks.track) {
+                    const m = await fetchGambar(s.artist.name, s.name);
+                    const safeT = s.name.replace(/'/g,"\\'"); const safeA = s.artist.name.replace(/'/g,"\\'");
+                    grid.innerHTML += buatKartu(s.name, s.artist.name, m.img, Math.round(s.match*100)+'% Match', '', `bukaModal('${safeT}','${safeA}','${m.url}','${m.img}')`);
+                }
+            } catch(e) { document.getElementById('loadHome').style.display='none'; }
+        }
+
+        // REFRESH EDITOR (HOME)
+        const dbEdit = [{t:"Mantra",a:"JENNIE"},{t:"APT.",a:"ROSÉ"},{t:"Supernova",a:"aespa"},{t:"Sial",a:"Mahalini"},{t:"Cruel Summer",a:"Taylor Swift"},{t:"Ditto",a:"NewJeans"},{t:"Seven",a:"Jung Kook"},{t:"Bunga Hati",a:"Salma Salsabil"},{t:"Gala Bunga Matahari",a:"Sal Priadi"},{t:"Magnetic",a:"ILLIT"}];
+        async function muatEditor() {
+            const rf = document.getElementById('btnRefresh'); rf.classList.add('spinning'); setTimeout(()=>rf.classList.remove('spinning'),500);
+            const grid = document.getElementById('gridHome'); grid.innerHTML = '';
+            document.getElementById('titleHome').innerText = dic[b].editorChoice;
+            let acak = dbEdit.sort(()=>0.5-Math.random()).slice(0,8);
+            for(let s of acak) {
+                const m = await fetchGambar(s.a, s.t);
+                const safeT = s.t.replace(/'/g,"\\'"); const safeA = s.a.replace(/'/g,"\\'");
+                grid.innerHTML += buatKartu(s.t, s.a, m.img, "Editor", '', `bukaModal('${safeT}','${safeA}','${m.url}','${m.img}')`);
+            }
+        }
+
+        // 2. CARI LANGSUNG
+        async function cariLangsung() {
+            const q = document.getElementById('dirInput').value; const grid = document.getElementById('gridSearch');
+            if(!q) return; grid.innerHTML = ''; document.getElementById('loadSearch').style.display='block'; document.getElementById('titleSearch').style.display='none';
+            try {
+                const r = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&limit=16`);
+                const d = await r.json(); document.getElementById('loadSearch').style.display='none'; document.getElementById('titleSearch').style.display='block';
+                if(!d.results.length) return grid.innerHTML = "<p style='grid-column:1/-1'>Tidak ada hasil.</p>";
+                d.results.forEach(s => {
+                    const img = s.artworkUrl100.replace('100x100bb','400x400bb');
+                    const safeT = s.trackName.replace(/'/g,"\\'"); const safeA = s.artistName.replace(/'/g,"\\'");
+                    grid.innerHTML += buatKartu(s.trackName, s.artistName, img, "Direct", '', `bukaModal('${safeT}','${safeA}','${s.trackViewUrl}','${img}')`);
+                });
+            } catch(e) { document.getElementById('loadSearch').style.display='none'; }
+        }
+
+        // 3. TANGGA LAGU
+        async function muatChart() {
+            const c = document.getElementById('chartCountry').value; const grid = document.getElementById('gridChart');
+            grid.innerHTML = ''; document.getElementById('loadChart').style.display='block';
+            let url = c==='global' ? `https://ws.audioscrobbler.com/2.0/?method=chart.gettoptracks&api_key=${API_LASTFM}&format=json&limit=12` : `https://ws.audioscrobbler.com/2.0/?method=geo.gettoptracks&country=${c}&api_key=${API_LASTFM}&format=json&limit=12`;
+            try {
+                const r = await fetch(url); const d = await r.json(); document.getElementById('loadChart').style.display='none';
+                if(!d.tracks) return;
+                let num = 1;
+                for(let s of d.tracks.track) {
+                    const art = typeof s.artist==='object'?s.artist.name:s.artist;
+                    const m = await fetchGambar(art, s.name);
+                    const safeT = s.name.replace(/'/g,"\\'"); const safeA = art.replace(/'/g,"\\'");
+                    grid.innerHTML += buatKartu(s.name, art, m.img, "Top "+num, '', `bukaModal('${safeT}','${safeA}','${m.url}','${m.img}')`);
+                    num++;
+                }
+            } catch(e) { document.getElementById('loadChart').style.display='none'; }
+        }
+
+        // 4. AI PENCARIAN
+        async function cariAI() {
+            const g = document.getElementById('aiGenre').value; const p = document.getElementById('aiPrompt').value.toLowerCase();
+            const grid = document.getElementById('gridAI'); if(!g && !p) return;
+            grid.innerHTML=''; document.getElementById('loadAI').style.display='block';
+            const k = {'sedih':'sad','galau':'heartbreak','semangat':'upbeat','santai':'chill','cinta':'love'};
+            let qa = []; if(g) qa.push(g);
+            for(let [i, e] of Object.entries(k)) { if(p.includes(i)) { qa.push(e); break; } }
+            if(qa.length===(g?1:0) && p.trim()!=='') qa.push(...p.replace(/[^a-z ]/g,"").split(' ').slice(0,2));
+            try {
+                const r = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(qa.join(' '))}&entity=song&limit=12`);
+                const d = await r.json(); document.getElementById('loadAI').style.display='none';
+                if(!d.results.length) return grid.innerHTML = "<p style='grid-column:1/-1'>Coba deskripsi lain.</p>";
+                d.results.forEach(s => {
+                    const img = s.artworkUrl100.replace('100x100bb','400x400bb');
+                    const safeT = s.trackName.replace(/'/g,"\\'"); const safeA = s.artistName.replace(/'/g,"\\'");
+                    grid.innerHTML += `<div class="card" onclick="bukaModal('${safeT}','${safeA}','${s.trackViewUrl}','${img}')">
+                        <img src="${img}" class="song-cover"><h3 class="song-title">${s.trackName}</h3><p class="song-artist">${s.artistName}</p><span class="match-badge ai-badge">✨ AI Match</span></div>`;
+                });
+            } catch(e) { document.getElementById('loadAI').style.display='none'; }
+        }
+
+        // 5. TERSIMPAN
+        function renderSaved() {
+            const grid = document.getElementById('gridSaved'); const p = JSON.parse(localStorage.getItem('fmx-pl') || '[]');
+            grid.innerHTML = p.length ? '' : '<p style="grid-column:1/-1">Kosong.</p>';
+            p.reverse().forEach(s => {
+                const safeT = s.t.replace(/'/g,"\\'"); const safeA = s.a.replace(/'/g,"\\'");
+                grid.innerHTML += `<div class="card" onclick="bukaModal('${safeT}','${safeA}','${s.u}','${s.i}')">
+                    <button class="btn-delete" onclick="hapusLagu(event,'${safeT}')">✕</button>
+                    <img src="${s.i}" class="song-cover"><h3 class="song-title">${s.t}</h3><p class="song-artist">${s.a}</p><span class="match-badge">Saved</span></div>`;
+            });
+        }
+        function hapusLagu(e, t) { e.stopPropagation(); localStorage.setItem('fmx-pl', JSON.stringify(JSON.parse(localStorage.getItem('fmx-pl')||'[]').filter(x=>x.t!==t))); renderSaved(); }
+        function simpanLagu() {
+            let p = JSON.parse(localStorage.getItem('fmx-pl')||'[]');
+            if(!p.find(x=>x.t===laguAktif.t)){ p.push(laguAktif); localStorage.setItem('fmx-pl',JSON.stringify(p)); document.getElementById('toast').classList.add('show'); setTimeout(()=>document.getElementById('toast').classList.remove('show'),2000); }
+        }
+
+        // 6. PROFIL ARTIS
+        async function bukaArtis() {
+            const art = document.getElementById('modArtist').innerText; tutupModal(); gantiTab('artist');
+            document.getElementById('artName').innerText = art; document.getElementById('artBio').innerHTML = 'Memuat...';
+            document.getElementById('artTitleData').innerText = b==='id'?`Semua Lagu ${art}`:`All Tracks by ${art}`;
+            const grid = document.getElementById('gridArt'); grid.innerHTML = ''; document.getElementById('loadArt').style.display='block';
+            
+            fetch(`https://ws.audioscrobbler.com/2.0/?method=artist.getinfo&artist=${encodeURIComponent(art)}&api_key=${API_LASTFM}&format=json`)
+            .then(r=>r.json()).then(d => { if(d.artist && d.artist.bio) document.getElementById('artBio').innerHTML = d.artist.bio.summary.split('<a')[0]; });
+
+            try {
+                const r = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(art)}&entity=song&limit=30`);
+                const d = await r.json(); document.getElementById('loadArt').style.display='none';
+                const songs = d.results.filter(s => s.artistName.toLowerCase().includes(art.toLowerCase()));
+                if(songs[0]) document.getElementById('artImg').src = songs[0].artworkUrl100.replace('100x100','600x600');
+                songs.forEach(s => {
+                    const img = s.artworkUrl100.replace('100x100bb','400x400bb');
+                    const safeT = s.trackName.replace(/'/g,"\\'"); const safeA = s.artistName.replace(/'/g,"\\'");
+                    grid.innerHTML += buatKartu(s.trackName, s.artistName, img, "Track", '', `bukaModal('${safeT}','${safeA}','${s.trackViewUrl}','${img}')`);
+                });
+            } catch(e) { document.getElementById('loadArt').style.display='none'; }
+        }
+
+        // MODAL & LIRIK
+        function bukaModal(t, a, u, i) {
+            laguAktif = {t,a,u,i};
+            document.getElementById('modTitle').innerText=t; document.getElementById('modArtist').innerText=a; document.getElementById('modImg').src=i;
+            const q = encodeURIComponent(`${a} ${t}`);
+            document.getElementById('linkSp').href = `https://open.spotify.com/search/${q}`;
+            document.getElementById('linkYt').href = `https://www.youtube.com/results?search_query=${q}`;
+            document.getElementById('linkAp').href = u;
+            document.getElementById('linkGenius').href = `https://genius.com/search?q=${q}`;
+            document.getElementById('linkMusix').href = `https://www.musixmatch.com/search/${q}`;
+            
+            document.getElementById('modBio').innerHTML = "Mencari info..."; 
+            document.getElementById('modLyrics').innerText = "Memuat lirik dari database publik..."; 
+            document.getElementById('modalPop').style.display='flex';
+
+            // Ambil Info Last.fm
+            fetch(`https://ws.audioscrobbler.com/2.0/?method=track.getInfo&api_key=${API_LASTFM}&artist=${encodeURIComponent(a)}&track=${encodeURIComponent(t)}&format=json`)
+            .then(r=>r.json()).then(d => { document.getElementById('modBio').innerHTML = (d.track && d.track.wiki) ? d.track.wiki.summary.split('<a')[0] : 'Tidak ada info tambahan.'; });
+
+            // Ambil Lirik API (Tampil Langsung)
+            fetch(`https://api.lyrics.ovh/v1/${encodeURIComponent(a)}/${encodeURIComponent(t)}`)
+            .then(r=>r.json()).then(d => {
+                if(d.lyrics) { document.getElementById('modLyrics').innerText = d.lyrics; }
+                else { document.getElementById('modLyrics').innerText = b==='id' ? "Lirik tidak ditemukan di database publik. Silakan gunakan tombol sumber eksternal di bawah ini." : "Lyrics not found in public database. Please use the external source buttons below."; }
+            }).catch(() => { document.getElementById('modLyrics').innerText = b==='id' ? "Gagal memuat lirik." : "Failed to load lyrics."; });
+        }
+        function tutupModal() { document.getElementById('modalPop').style.display='none'; }
+        window.onclick = e => { if(e.target == document.getElementById('modalPop')) tutupModal(); }
+
+        // INIT
+        setBahasa(); gantiTab('home'); muatEditor();
+    </script>
+</body>
+</html>
